@@ -77,6 +77,32 @@ export function validateReportListQuery(query = {}) {
   return { where, page, limit, skip, take };
 }
 
+export function validateVerifyBody(body = {}) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    throw validationError('Data verifikasi tidak valid', 'body');
+  }
+  return { note: optionalString(body.note, 'note', { max: 1000 }) };
+}
+
+export function validateRejectBody(body = {}) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    throw validationError('Data penolakan tidak valid', 'body');
+  }
+  return {
+    reason: requireString(body.reason, 'reason', { min: 10, max: 1000 }),
+  };
+}
+
+export function validateAssignBody(body = {}) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    throw validationError('Data penugasan tidak valid', 'body');
+  }
+  return {
+    officerId: positiveInt(body.officerId, 'officerId'),
+    note: optionalString(body.note, 'note', { max: 1000 }),
+  };
+}
+
 export function validateNote(body = {}, { required = false } = {}) {
   if (required) {
     return requireString(body.note, 'note', { min: 10, max: 1000 });

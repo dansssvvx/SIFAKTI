@@ -3,9 +3,12 @@ import { AppError } from '../../lib/errors.js';
 import { removeStoredFiles, validateAndStoreImages } from '../../lib/images.js';
 import { assertCanViewReport, getReportScopeWhere } from './report.policy.js';
 import {
+  validateAssignBody,
+  validateRejectBody,
   validateReportCreate,
   validateReportListQuery,
   validateReportUpdate,
+  validateVerifyBody,
 } from './report.validation.js';
 
 const REPORT_LIST_SELECT = {
@@ -160,6 +163,119 @@ export async function updateReport({ user, reportId, data }) {
     );
   }
 
+  return getReportDetail({ user, reportId });
+}
+
+export async function runTransition({
+  reportId,
+  actorId,
+  from,
+  to,
+  note = null,
+  guard,
+  work,
+}) {
+  return prisma.$transaction(async (tx) => {
+    const existing = await tx.report.findUnique({
+      where: { id: reportId },
+      select: {
+        id: true,
+        status: true,
+        reporterId: true,
+        assignment: { select: { id: true, officerId: true } },
+      },
+    });
+    if (!existing) {
+      throw new AppError(404, 'REPORT_NOT_FOUND', 'Laporan tidak ditemukan');
+    }
+    if (guard) {
+      await guard(existing);
+    }
+
+    const updated = await tx.report.updateMany({
+      where: { id: reportId, status: from },
+      data: { status: to },
+    });
+    if (updated.count !== 1) {
+      throw new AppError(
+        409,
+        'INVALID_TRANSITION',
+        `Laporan tidak dapat diubah dari status ${existing.status} ke ${to}`,
+      );
+    }
+
+    const reportUpdate = await tx.reportUpdate.create({
+      data: {
+        reportId,
+        actorId,
+        fromStatus: from,
+        toStatus: to,
+        note,
+      },
+      select: { id: true },
+    });
+
+    if (work) {
+      await work(tx, reportUpdate);
+    }
+    return reportId;
+  });
+}
+
+export async function verifyReport({ user, reportId, data }) {
+  const { note } = validateVerifyBody(data);
+  await runTransition({
+    reportId,
+    actorId: user.id,
+    from: 'PENDING',
+    to: 'VERIFIED',
+    note,
+  });
+  return getReportDetail({ user, reportId });
+}
+
+export async function rejectReport({ user, reportId, data }) {
+  const { reason } = validateRejectBody(data);
+  await runTransition({
+    reportId,
+    actorId: user.id,
+    from: 'PENDING',
+    to: 'REJECTED',
+    note: reason,
+  });
+  return getReportDetail({ user, reportId });
+}
+
+export async function assignReport({ user, reportId, data }) {
+  const { officerId, note } = validateAssignBody(data);
+  await runTransition({
+    reportId,
+    actorId: user.id,
+    from: 'VERIFIED',
+    to: 'ASSIGNED',
+    note,
+    work: async (tx) => {
+      const officer = await tx.user.findFirst({
+        where: { id: officerId, role: 'OFFICER', isActive: true },
+        select: { id: true },
+      });
+      if (!officer) {
+        throw new AppError(
+          400,
+          'INVALID_OFFICER',
+          'Petugas yang dipilih tidak ditemukan atau tidak aktif',
+          { field: 'officerId' },
+        );
+      }
+      await tx.assignment.create({
+        data: {
+          reportId,
+          officerId: officer.id,
+          assignedById: user.id,
+        },
+      });
+    },
+  });
   return getReportDetail({ user, reportId });
 }
 

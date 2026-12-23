@@ -1,9 +1,12 @@
 import { parseId } from '../../lib/validation.js';
 import {
+  assignReport,
   createReport,
   getReportDetail,
   listReports,
+  rejectReport,
   updateReport,
+  verifyReport,
 } from './report.service.js';
 
 export function serializeReport(report) {
@@ -42,5 +45,23 @@ export async function listReportsController(req, res) {
 export async function updateReportController(req, res) {
   const reportId = parseId(req.params.id);
   const { report } = await updateReport({ user: req.user, reportId, data: req.body });
+  res.json({ report: serializeReport(report) });
+}
+
+export async function verifyReportController(req, res) {
+  const reportId = parseId(req.params.id);
+  const { report } = await verifyReport({ user: req.user, reportId, data: req.body });
+  res.json({ report: serializeReport(report) });
+}
+
+export async function rejectReportController(req, res) {
+  const reportId = parseId(req.params.id);
+  const { report } = await rejectReport({ user: req.user, reportId, data: req.body });
+  res.json({ report: serializeReport(report) });
+}
+
+export async function assignReportController(req, res) {
+  const reportId = parseId(req.params.id);
+  const { report } = await assignReport({ user: req.user, reportId, data: req.body });
   res.json({ report: serializeReport(report) });
 }
