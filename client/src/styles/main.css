@@ -1683,6 +1683,57 @@ select.field-control {
   }
 }
 
+/* Admin master data management */
+.filter-form-3 {
+  grid-template-columns: minmax(220px, 1.6fr) repeat(2, minmax(140px, 1fr)) auto;
+}
+
+.admin-users-table table {
+  min-width: 920px;
+}
+
+.admin-categories-table table {
+  min-width: 720px;
+}
+
+.admin-locations-table table {
+  min-width: 860px;
+}
+
+.row-inactive {
+  background: #fafbfc;
+}
+
+.row-inactive .table-title {
+  color: var(--muted);
+}
+
+.table-actions {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.modal-readonly {
+  margin-top: -4px;
+}
+
+@media (max-width: 1050px) {
+  .filter-form-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .filter-form-3 > .field:first-child,
+  .filter-form-3 .filter-actions {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 640px) {
+  .filter-form-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

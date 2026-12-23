@@ -23,6 +23,9 @@ const navItems = computed(() => {
       return [
         { to: '/admin', label: 'Dashboard', icon: 'dashboard' },
         { to: '/admin/laporan', label: 'Laporan', icon: 'list' },
+        { to: '/admin/pengguna', label: 'Pengguna', icon: 'users' },
+        { to: '/admin/kategori', label: 'Kategori', icon: 'tag' },
+        { to: '/admin/lokasi', label: 'Lokasi', icon: 'pin' },
       ];
     default:
       return [];

@@ -12,6 +12,9 @@ import ReportDetailView from '../views/reports/ReportDetailView.vue';
 import OfficerTasksView from '../views/officer/OfficerTasksView.vue';
 import AdminDashboardView from '../views/admin/AdminDashboardView.vue';
 import AdminReportsView from '../views/admin/AdminReportsView.vue';
+import AdminUsersView from '../views/admin/AdminUsersView.vue';
+import AdminCategoriesView from '../views/admin/AdminCategoriesView.vue';
+import AdminLocationsView from '../views/admin/AdminLocationsView.vue';
 
 const RootRedirectView = {
   name: 'RootRedirectView',
@@ -89,6 +92,24 @@ const routes = [
         path: '/admin/laporan',
         name: 'admin-reports',
         component: AdminReportsView,
+        meta: { requiresAuth: true, roles: ['ADMIN'] },
+      },
+      {
+        path: '/admin/pengguna',
+        name: 'admin-users',
+        component: AdminUsersView,
+        meta: { requiresAuth: true, roles: ['ADMIN'] },
+      },
+      {
+        path: '/admin/kategori',
+        name: 'admin-categories',
+        component: AdminCategoriesView,
+        meta: { requiresAuth: true, roles: ['ADMIN'] },
+      },
+      {
+        path: '/admin/lokasi',
+        name: 'admin-locations',
+        component: AdminLocationsView,
         meta: { requiresAuth: true, roles: ['ADMIN'] },
       },
     ],
