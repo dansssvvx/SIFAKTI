@@ -4,6 +4,9 @@ import cookieParser from 'cookie-parser';
 import { env } from './config/env.js';
 import { AppError } from './lib/errors.js';
 import { errorMiddleware } from './middlewares/error.js';
+import { checkOrigin } from './middlewares/origin.js';
+import { authRouter } from './modules/auth/auth.routes.js';
+import { usersRouter } from './modules/users/user.routes.js';
 
 export function createApp({ uploadDir } = {}) {
   const app = express();
@@ -12,10 +15,14 @@ export function createApp({ uploadDir } = {}) {
 
   app.use(cookieParser());
   app.use(express.json({ limit: '1mb' }));
+  app.use('/api', checkOrigin);
 
   app.get('/api/health', (req, res) => {
     res.json({ status: 'ok' });
   });
+
+  app.use('/api/auth', authRouter);
+  app.use('/api/users', usersRouter);
 
   app.use('/api', (req, res, next) => {
     next(new AppError(404, 'NOT_FOUND', 'Endpoint tidak ditemukan'));

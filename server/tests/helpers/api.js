@@ -25,8 +25,8 @@ export function apiClient(baseUrl) {
     }
   }
 
-  async function request(method, path, body) {
-    const headers = {};
+  async function request(method, path, body, { headers: extraHeaders = {} } = {}) {
+    const headers = { ...extraHeaders };
     const cookie = cookieHeader();
     if (cookie) headers.Cookie = cookie;
 
@@ -61,10 +61,10 @@ export function apiClient(baseUrl) {
   }
 
   return {
-    get: (path) => request('GET', path),
-    post: (path, body) => request('POST', path, body),
-    patch: (path, body) => request('PATCH', path, body),
-    delete: (path) => request('DELETE', path),
+    get: (path, options) => request('GET', path, undefined, options),
+    post: (path, body, options) => request('POST', path, body, options),
+    patch: (path, body, options) => request('PATCH', path, body, options),
+    delete: (path, options) => request('DELETE', path, undefined, options),
     getCookie: (name) => cookies.get(name),
     setCookie: (name, value) => cookies.set(name, value),
   };
