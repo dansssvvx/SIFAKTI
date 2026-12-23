@@ -2,7 +2,7 @@ import path from 'node:path';
 import fs from 'node:fs/promises';
 import { parseId } from '../../lib/validation.js';
 import { AppError } from '../../lib/errors.js';
-import { assertCanViewReport } from '../reports/report.policy.js';
+import { canViewReport } from '../reports/report.policy.js';
 import { prisma } from '../../lib/prisma.js';
 
 export async function getAttachmentForUser({ user, attachmentId }) {
@@ -26,10 +26,9 @@ export async function getAttachmentForUser({ user, attachmentId }) {
       },
     },
   });
-  if (!attachment) {
+  if (!attachment || !canViewReport(user, attachment.reportUpdate.report)) {
     throw new AppError(404, 'NOT_FOUND', 'Lampiran tidak ditemukan');
   }
-  assertCanViewReport(user, attachment.reportUpdate.report);
   return attachment;
 }
 
@@ -45,13 +44,13 @@ export async function sendAttachmentFile({ req, res, attachmentId }) {
   const uploadDir = path.resolve(req.app.locals.uploadDir);
   const absolutePath = path.resolve(uploadDir, attachment.storedName);
   if (!absolutePath.startsWith(`${uploadDir}${path.sep}`)) {
-    throw new AppError(404, 'NOT_FOUND', 'Berkas lampiran tidak ditemukan');
+    throw new AppError(404, 'NOT_FOUND', 'Lampiran tidak ditemukan');
   }
   try {
     await fs.access(absolutePath);
   } catch (error) {
     if (error?.code === 'ENOENT' || error?.code === 'ENOTDIR') {
-      throw new AppError(404, 'NOT_FOUND', 'Berkas lampiran tidak ditemukan');
+      throw new AppError(404, 'NOT_FOUND', 'Lampiran tidak ditemukan');
     }
     throw error;
   }

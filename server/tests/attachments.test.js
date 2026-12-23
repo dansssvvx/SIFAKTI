@@ -96,13 +96,17 @@ describe('protected attachment serving', () => {
       attachment.url,
     );
     expect(otherStudentResponse.status).toBe(404);
-    await otherStudentResponse.arrayBuffer();
+    expect(await otherStudentResponse.json()).toEqual({
+      error: { code: 'NOT_FOUND', message: 'Lampiran tidak ditemukan' },
+    });
 
     const otherOfficer = await makeUser({ role: 'OFFICER' });
     const otherOfficerClient = await signIn(server, otherOfficer);
     const otherOfficerResponse = await fetchAttachment(server, otherOfficerClient, attachment.url);
     expect(otherOfficerResponse.status).toBe(404);
-    await otherOfficerResponse.arrayBuffer();
+    expect(await otherOfficerResponse.json()).toEqual({
+      error: { code: 'NOT_FOUND', message: 'Lampiran tidak ditemukan' },
+    });
 
     const anonymousResponse = await fetchAttachment(server, { getCookie: () => undefined }, attachment.url);
     expect(anonymousResponse.status).toBe(401);
@@ -118,12 +122,16 @@ describe('protected attachment serving', () => {
 
     const unknown = await fetchAttachment(server, ownerClient, '/api/attachments/999999/file');
     expect(unknown.status).toBe(404);
-    await unknown.arrayBuffer();
+    expect(await unknown.json()).toEqual({
+      error: { code: 'NOT_FOUND', message: 'Lampiran tidak ditemukan' },
+    });
 
     await fs.unlink(path.join(uploadDir, stored.storedName));
     const missing = await fetchAttachment(server, ownerClient, attachment.url);
     expect(missing.status).toBe(404);
-    await missing.arrayBuffer();
+    expect(await missing.json()).toEqual({
+      error: { code: 'NOT_FOUND', message: 'Lampiran tidak ditemukan' },
+    });
 
     const listing = await fetchAttachment(server, ownerClient, '/api/attachments');
     expect(listing.status).toBe(404);
