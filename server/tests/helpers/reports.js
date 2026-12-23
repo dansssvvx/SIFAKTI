@@ -34,6 +34,17 @@ export function reportForm({
   return form;
 }
 
+export function noteForm({ note, photos = [] } = {}) {
+  const form = new FormData();
+  if (note !== undefined) {
+    form.append('note', note);
+  }
+  for (const photo of photos) {
+    form.append('photos', photo);
+  }
+  return form;
+}
+
 export async function createReport(client, overrides = {}) {
   const category = overrides.categoryId === undefined ? await makeCategory() : null;
   const location = overrides.locationId === undefined ? await makeLocation() : null;

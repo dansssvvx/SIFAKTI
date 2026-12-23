@@ -56,3 +56,43 @@ export async function createAssignedReport({
   });
   return report.id;
 }
+
+export async function createCompletedReport({
+  student,
+  admin,
+  officer,
+  officerId = officer.id,
+  categoryId,
+  locationId,
+}) {
+  const reportId = await createAssignedReport({
+    student,
+    admin,
+    officerId,
+    categoryId,
+    locationId,
+  });
+  await prisma.$transaction(async (tx) => {
+    await tx.report.update({ where: { id: reportId }, data: { status: 'IN_PROGRESS' } });
+    await tx.reportUpdate.create({
+      data: {
+        reportId,
+        actorId: officerId,
+        fromStatus: 'ASSIGNED',
+        toStatus: 'IN_PROGRESS',
+        note: null,
+      },
+    });
+    await tx.report.update({ where: { id: reportId }, data: { status: 'COMPLETED' } });
+    await tx.reportUpdate.create({
+      data: {
+        reportId,
+        actorId: officerId,
+        fromStatus: 'IN_PROGRESS',
+        toStatus: 'COMPLETED',
+        note: 'Perbaikan telah selesai dilakukan dan diuji.',
+      },
+    });
+  });
+  return reportId;
+}

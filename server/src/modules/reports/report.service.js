@@ -4,10 +4,12 @@ import { removeStoredFiles, validateAndStoreImages } from '../../lib/images.js';
 import { assertCanViewReport, getReportScopeWhere } from './report.policy.js';
 import {
   validateAssignBody,
+  validateCompleteBody,
   validateRejectBody,
   validateReportCreate,
   validateReportListQuery,
   validateReportUpdate,
+  validateStartBody,
   validateVerifyBody,
 } from './report.validation.js';
 
@@ -277,6 +279,84 @@ export async function assignReport({ user, reportId, data }) {
     },
   });
   return getReportDetail({ user, reportId });
+}
+
+function assertAssignedOfficer(actorId) {
+  return (existing) => {
+    if (existing.assignment?.officerId !== actorId) {
+      throw new AppError(404, 'REPORT_NOT_FOUND', 'Laporan tidak ditemukan');
+    }
+  };
+}
+
+async function runOfficerTransition({
+  user,
+  reportId,
+  from,
+  to,
+  note,
+  files,
+  uploadDir,
+  images,
+}) {
+  const stored = await validateAndStoreImages(files, images, uploadDir);
+  const storedNames = stored.map((image) => image.storedName);
+
+  try {
+    await runTransition({
+      reportId,
+      actorId: user.id,
+      from,
+      to,
+      note,
+      guard: assertAssignedOfficer(user.id),
+      work: async (tx, reportUpdate) => {
+        if (stored.length === 0) return;
+        await tx.attachment.createMany({
+          data: stored.map((image) => ({
+            reportUpdateId: reportUpdate.id,
+            originalName: image.originalName,
+            storedName: image.storedName,
+            mimeType: image.mimeType,
+            sizeBytes: image.sizeBytes,
+          })),
+        });
+      },
+    });
+  } catch (error) {
+    await removeStoredFiles(storedNames, uploadDir).catch(() => {});
+    throw error;
+  }
+
+  return getReportDetail({ user, reportId });
+}
+
+export async function startReport({ user, reportId, data, files, uploadDir }) {
+  const { note } = validateStartBody(data);
+  return runOfficerTransition({
+    user,
+    reportId,
+    from: 'ASSIGNED',
+    to: 'IN_PROGRESS',
+    note,
+    files,
+    uploadDir,
+    images: { min: 0, max: 3 },
+  });
+}
+
+export async function completeReport({ user, reportId, data, files, uploadDir }) {
+  const { note } = validateCompleteBody(data);
+  return runOfficerTransition({
+    user,
+    reportId,
+    from: 'IN_PROGRESS',
+    to: 'COMPLETED',
+    note,
+    files,
+    uploadDir,
+    images: { min: 1, max: 3 },
+  });
 }
 
 export async function createReport({ user, data, files, uploadDir }) {

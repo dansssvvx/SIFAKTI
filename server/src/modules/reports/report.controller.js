@@ -1,10 +1,12 @@
 import { parseId } from '../../lib/validation.js';
 import {
   assignReport,
+  completeReport,
   createReport,
   getReportDetail,
   listReports,
   rejectReport,
+  startReport,
   updateReport,
   verifyReport,
 } from './report.service.js';
@@ -63,5 +65,29 @@ export async function rejectReportController(req, res) {
 export async function assignReportController(req, res) {
   const reportId = parseId(req.params.id);
   const { report } = await assignReport({ user: req.user, reportId, data: req.body });
+  res.json({ report: serializeReport(report) });
+}
+
+export async function startReportController(req, res) {
+  const reportId = parseId(req.params.id);
+  const { report } = await startReport({
+    user: req.user,
+    reportId,
+    data: req.body,
+    files: req.files,
+    uploadDir: req.app.locals.uploadDir,
+  });
+  res.json({ report: serializeReport(report) });
+}
+
+export async function completeReportController(req, res) {
+  const reportId = parseId(req.params.id);
+  const { report } = await completeReport({
+    user: req.user,
+    reportId,
+    data: req.body,
+    files: req.files,
+    uploadDir: req.app.locals.uploadDir,
+  });
   res.json({ report: serializeReport(report) });
 }
