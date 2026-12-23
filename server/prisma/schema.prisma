@@ -1,0 +1,139 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+enum Role {
+  STUDENT
+  OFFICER
+  ADMIN
+}
+
+enum ReportStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+  ASSIGNED
+  IN_PROGRESS
+  COMPLETED
+}
+
+model User {
+  id                  Int          @id @default(autoincrement())
+  name                String
+  email               String       @unique
+  passwordHash        String
+  role                Role         @default(STUDENT)
+  isActive            Boolean      @default(true)
+  tokenVersion        Int          @default(0)
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+  reports             Report[]     @relation("ReportReporter")
+  updates             ReportUpdate[]
+  assignments         Assignment[] @relation("AssignmentOfficer")
+  assignedAssignments Assignment[] @relation("AssignmentAssignedBy")
+
+  @@index([role, isActive])
+}
+
+model Category {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  description String?  @db.VarChar(255)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  reports     Report[]
+
+  @@index([isActive])
+}
+
+model Location {
+  id          Int      @id @default(autoincrement())
+  name        String
+  building    String
+  floor       String?  @db.VarChar(20)
+  description String?  @db.VarChar(255)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  reports     Report[]
+
+  @@unique([building, name])
+  @@index([isActive])
+}
+
+model Report {
+  id          Int          @id @default(autoincrement())
+  title       String
+  description String       @db.Text
+  status      ReportStatus @default(PENDING)
+  reporterId  Int
+  categoryId  Int
+  locationId  Int
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  reporter    User         @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: Restrict)
+  category    Category     @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  location    Location     @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  assignment  Assignment?
+  updates     ReportUpdate[]
+  feedback    Feedback?
+
+  @@index([status, createdAt])
+  @@index([reporterId, createdAt])
+  @@index([categoryId])
+  @@index([locationId])
+}
+
+model Assignment {
+  id           Int      @id @default(autoincrement())
+  reportId     Int      @unique
+  officerId    Int
+  assignedById Int
+  assignedAt   DateTime @default(now())
+  report       Report   @relation(fields: [reportId], references: [id], onDelete: Restrict)
+  officer      User     @relation("AssignmentOfficer", fields: [officerId], references: [id], onDelete: Restrict)
+  assignedBy   User     @relation("AssignmentAssignedBy", fields: [assignedById], references: [id], onDelete: Restrict)
+
+  @@index([officerId])
+}
+
+model ReportUpdate {
+  id           Int          @id @default(autoincrement())
+  reportId     Int
+  actorId      Int
+  fromStatus   ReportStatus?
+  toStatus     ReportStatus
+  note         String?      @db.Text
+  createdAt    DateTime     @default(now())
+  report       Report       @relation(fields: [reportId], references: [id], onDelete: Restrict)
+  actor        User         @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  attachments  Attachment[]
+
+  @@index([reportId, createdAt])
+}
+
+model Attachment {
+  id             Int          @id @default(autoincrement())
+  reportUpdateId Int
+  originalName   String       @db.VarChar(255)
+  storedName     String       @unique
+  mimeType       String
+  sizeBytes      Int
+  createdAt      DateTime     @default(now())
+  reportUpdate   ReportUpdate @relation(fields: [reportUpdateId], references: [id], onDelete: Restrict)
+}
+
+model Feedback {
+  id        Int      @id @default(autoincrement())
+  reportId  Int      @unique
+  rating    Int
+  comment   String?  @db.Text
+  createdAt DateTime @default(now())
+  report    Report   @relation(fields: [reportId], references: [id], onDelete: Restrict)
+}

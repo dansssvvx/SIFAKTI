@@ -7,5 +7,6 @@ export default defineConfig({
   test: {
     fileParallelism: false,
     testTimeout: 15000,
+    globalSetup: './tests/global-setup.js',
   },
 });
