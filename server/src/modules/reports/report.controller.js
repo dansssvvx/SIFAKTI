@@ -1,0 +1,31 @@
+import { parseId } from '../../lib/validation.js';
+import { createReport, getReportDetail } from './report.service.js';
+
+export function serializeReport(report) {
+  return {
+    ...report,
+    updates: report.updates.map((update) => ({
+      ...update,
+      attachments: update.attachments.map(({ storedName, ...attachment }) => ({
+        ...attachment,
+        url: `/api/attachments/${attachment.id}/file`,
+      })),
+    })),
+  };
+}
+
+export async function createReportController(req, res) {
+  const { report } = await createReport({
+    user: req.user,
+    data: req.body,
+    files: req.files,
+    uploadDir: req.app.locals.uploadDir,
+  });
+  res.status(201).json({ report: serializeReport(report) });
+}
+
+export async function getReportDetailController(req, res) {
+  const reportId = parseId(req.params.id);
+  const { report } = await getReportDetail({ user: req.user, reportId });
+  res.json({ report: serializeReport(report) });
+}

@@ -8,6 +8,7 @@ import { checkOrigin } from './middlewares/origin.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { categoriesRouter } from './modules/categories/category.routes.js';
 import { locationsRouter } from './modules/locations/location.routes.js';
+import { reportsRouter } from './modules/reports/report.routes.js';
 import { usersRouter } from './modules/users/user.routes.js';
 
 export function createApp({ uploadDir } = {}) {
@@ -27,6 +28,7 @@ export function createApp({ uploadDir } = {}) {
   app.use('/api/users', usersRouter);
   app.use('/api/categories', categoriesRouter);
   app.use('/api/locations', locationsRouter);
+  app.use('/api/reports', reportsRouter);
 
   app.use('/api', (req, res, next) => {
     next(new AppError(404, 'NOT_FOUND', 'Endpoint tidak ditemukan'));

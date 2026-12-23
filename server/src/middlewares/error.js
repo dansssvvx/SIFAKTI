@@ -18,6 +18,23 @@ export function errorMiddleware(error, req, res, next) {
     return res.status(error.status).json(payload);
   }
 
+  if (error?.name === 'MulterError') {
+    if (error.code === 'LIMIT_FILE_SIZE') {
+      return res.status(413).json({
+        error: {
+          code: 'FILE_TOO_LARGE',
+          message: 'Ukuran file terlalu besar. Maksimal 5 MB per foto.',
+        },
+      });
+    }
+    return res.status(400).json({
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Unggahan foto tidak valid',
+      },
+    });
+  }
+
   if (error?.type === 'entity.parse.failed' || error instanceof SyntaxError) {
     return res.status(400).json({
       error: {
