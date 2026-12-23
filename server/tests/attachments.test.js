@@ -31,9 +31,12 @@ async function fetchAttachment(server, client, url) {
 describe('protected attachment serving', () => {
   let server;
   let uploadDir;
+  let tempRoot;
 
   beforeAll(async () => {
-    uploadDir = await fs.mkdtemp(path.join(os.tmpdir(), 'sifakti-attachments-'));
+    tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'sifakti-attachments-'));
+    uploadDir = path.join(tempRoot, 'lampiran bukti');
+    await fs.mkdir(uploadDir);
     server = await startTestServer({ uploadDir });
   });
 
@@ -45,7 +48,7 @@ describe('protected attachment serving', () => {
   afterAll(async () => {
     await server.close();
     await prisma.$disconnect();
-    await fs.rm(uploadDir, { recursive: true, force: true });
+    await fs.rm(tempRoot, { recursive: true, force: true });
   });
 
   async function setupAttachment() {

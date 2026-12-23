@@ -63,7 +63,7 @@ export async function sendAttachmentFile({ req, res, attachmentId }) {
   );
   res.setHeader('Cache-Control', 'private, no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.sendFile(absolutePath, { cacheControl: false });
+  res.sendFile(attachment.storedName, { root: uploadDir, cacheControl: false });
 }
 
 export function parseAttachmentId(req) {

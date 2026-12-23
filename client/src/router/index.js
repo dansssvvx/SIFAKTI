@@ -6,6 +6,9 @@ import LoginView from '../views/auth/LoginView.vue';
 import RegisterView from '../views/auth/RegisterView.vue';
 import NotFoundView from '../views/NotFoundView.vue';
 import StudentHomeView from '../views/student/StudentHomeView.vue';
+import StudentReportCreateView from '../views/student/StudentReportCreateView.vue';
+import StudentReportEditView from '../views/student/StudentReportEditView.vue';
+import ReportDetailView from '../views/reports/ReportDetailView.vue';
 import OfficerTasksView from '../views/officer/OfficerTasksView.vue';
 import AdminDashboardView from '../views/admin/AdminDashboardView.vue';
 
@@ -50,6 +53,24 @@ const routes = [
         name: 'student-home',
         component: StudentHomeView,
         meta: { requiresAuth: true, roles: ['STUDENT'] },
+      },
+      {
+        path: '/mahasiswa/laporan/baru',
+        name: 'student-report-create',
+        component: StudentReportCreateView,
+        meta: { requiresAuth: true, roles: ['STUDENT'] },
+      },
+      {
+        path: '/mahasiswa/laporan/:id/edit',
+        name: 'student-report-edit',
+        component: StudentReportEditView,
+        meta: { requiresAuth: true, roles: ['STUDENT'] },
+      },
+      {
+        path: '/laporan/:id',
+        name: 'report-detail',
+        component: ReportDetailView,
+        meta: { requiresAuth: true },
       },
       {
         path: '/petugas',
