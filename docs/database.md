@@ -268,6 +268,10 @@ Pembaruan memakai `updateMany({ where: { id, reporterId: user.id, status: 'PENDI
 
 `GET /dashboard` menghitung `groupBy` status dan kategori dengan `where` scope role, lalu menyusun ulang `byStatus` untuk keenam status dan `byCategory` (hanya kategori yang punya laporan). Semua hitungan berada dalam scope data yang boleh dibaca pengguna; tidak ada data lintas-pemilik yang dikembalikan.
 
+### Penonaktifan pengguna/admin (`updateUser`)
+
+`updateUser` berjalan dalam transaksi. Untuk permintaan penonaktifan (`isActive: false`), transaksi mengunci baris admin aktif dengan `SELECT ... FOR UPDATE` (diurutkan berdasarkan `id`) sebelum membaca target dan memeriksa `LAST_ADMIN`. Dua admin yang saling menonaktifkan secara bersamaan diproses berurutan: satu berhasil, satu mendapat `409 LAST_ADMIN`, sehingga selalu tersisa minimal satu admin aktif. `SELF_DEACTIVATION` mencegah admin menonaktifkan dirinya sendiri.
+
 ### Seed idempoten
 
-`server/prisma/seed.js` memakai `upsert` untuk 5 user, 8 kategori, dan 6 lokasi (password `Password123!`, hash bcrypt). Menjalankan seed berulang kali tidak menggandakan baris dan tidak menghapus laporan.
+`server/prisma/seed.js` memakai `upsert` untuk 5 user, 8 kategori, dan 6 lokasi (password `Password123!`, hash bcrypt). Menjalankan seed berulang kali tidak menggandakan baris, tidak menghapus laporan atau akun lain, tetapi **memulihkan akun demo** (nama, role, password, dan `isActive = true`) ke nilai awal. Dengan demikian seed berfungsi sebagai reset kredensial demo; jangan menjalankannya pada database demo yang akun seed-nya sengaja diubah kecuali ingin memulihkannya.

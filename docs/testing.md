@@ -32,7 +32,7 @@ Tidak ada mocking database pada pengujian integrasi: setiap test memakai MySQL a
 Jalankan dari root repositori:
 
 ```bash
-npm test              # Vitest (15 file, 83 tes pada run terakhir)
+npm test              # Vitest (15 file, 84 tes pada run terakhir)
 npm run test:e2e      # build client + reset/seed DB e2e + Playwright (9 tes)
 npm run build         # build produksi client
 npm run build -w client
@@ -62,7 +62,7 @@ Diobservasi pada **2026-12-23** (Windows, Node.js v22.23.4, MySQL 8.4.9):
 
 | Pemeriksaan | Hasil |
 |---|---|
-| `npm test` | **15 file test lulus, 83 tes lulus** |
+| `npm test` | **15 file test lulus, 84 tes lulus** |
 | `npm run test:e2e` | **9 tes Playwright lulus** (6 spec) |
 | `npm run build` | Build Vite berhasil |
 | `npm run start -w server` + `GET /api/health` | `200 { "status": "ok" }` |
@@ -72,13 +72,13 @@ Diobservasi pada **2026-12-23** (Windows, Node.js v22.23.4, MySQL 8.4.9):
 
 Jumlah tes per file dihitung dari test yang didefinisikan (`it`/`test`).
 
-### Backend (Vitest: 15 file, 83 tes)
+### Backend (Vitest: 15 file, 84 tes)
 
 | Fitur | File | Jumlah | Yang diverifikasi |
 |---|---|---|---|
 | Health & fallback API | `health.test.js` | 2 | `GET /api/health` 200; route API tak dikenal → envelope `404 NOT_FOUND`. |
 | Auth & sesi | `auth.test.js` | 8 | Registrasi selalu `STUDENT` (role diabaikan); email duplikat beda kapitalisasi; password salah/user nonaktif → `401 INVALID_CREDENTIALS`; cookie `httpOnly`+`SameSite=Lax` dan `/auth/me`; tanpa cookie `401`; logout menghapus cookie & token lama tidak berlaku; pemeriksaan `Origin`; rate limiter dinonaktifkan di test. |
-| Pengguna (admin) | `users.test.js` | 7 | RBAC non-admin `403`; buat petugas & email duplikat; filter/paginasi tanpa field sensitif; reset password membatalkan cookie & password lama; nonaktifkan/reaktivasi; larangan nonaktifkan diri; hanya `name`/`isActive` yang diproses. |
+| Pengguna (admin) | `users.test.js` | 8 | RBAC non-admin `403`; buat petugas & email duplikat; filter/paginasi tanpa field sensitif; reset password membatalkan cookie & password lama; nonaktifkan/reaktivasi; larangan nonaktifkan diri; dua admin saling menonaktifkan secara konkuren menyisakan satu admin aktif (`LAST_ADMIN`); hanya `name`/`isActive` yang diproses. |
 | Kategori | `categories.test.js` | 7 | Auth & baca semua role; mutasi hanya admin; trim/validasi; duplikat case-insensitive; daftar termasuk nonaktif urut nama; update/reactivate/404; soft-delete idempoten. |
 | Lokasi | `locations.test.js` | 7 | Auth & baca semua role; mutasi hanya admin; trim/validasi; unik `(building,name)`; daftar termasuk nonaktif urut gedung lalu nama; update/reactivate/404; soft-delete idempoten. |
 | Upload gambar | `images.test.js` | 4 | Deteksi PNG/JPEG/WebP dari magic bytes; tolak teks/signature tak dikenal; 415 tanpa meninggalkan file; file > 5 MB → 413 tanpa meninggalkan file. |
@@ -86,7 +86,7 @@ Jumlah tes per file dihitung dari test yang didefinisikan (`it`/`test`).
 | Laporan: daftar & edit | `reports-list-edit.test.js` | 5 | Scope daftar/total per role & urutan terbaru; kombinasi filter + validasi query/paginasi; edit hanya pemilik saat `PENDING`; tolak edit non-`PENDING` & bentuk field salah; master nonaktif tetap terlihat tetapi tak bisa dipilih lagi. |
 | Workflow admin | `reports-workflow-admin.test.js` | 6 | Verifikasi dengan catatan opsional; tolak dengan alasan wajib & final; verifikasi kedua `409 INVALID_TRANSITION`; dua verifikasi konkuren → satu sukses satu `409`; role/auth/validasi/id tak dikenal; assign hanya ke petugas aktif, tidak bisa dua kali. |
 | Workflow petugas | `reports-workflow-officer.test.js` | 6 | Mulai tanpa catatan/foto; catatan + hingga 3 foto pada update start & tolak upload buruk; scope petugas & role; tolak complete sebelum start dan bersihkan file saat transisi gagal; complete wajib catatan 10–1000 + 1–3 foto lalu final; dua complete konkuren hanya satu sukses. |
-| Lampiran | `attachments.test.js` | 2 | File disajikan dengan header aman hanya ke pemilik/admin/petugas terkait; `404` untuk lampiran tak dikenal dan file hilang di disk. |
+| Lampiran | `attachments.test.js` | 2 | File disajikan dengan header aman hanya ke pemilik/admin/petugas terkait; respons `404 NOT_FOUND` identik untuk lampiran tak dikenal, di luar scope, dan file hilang di disk. |
 | Feedback | `feedback.test.js` | 6 | Feedback pemilik pada laporan selesai tampil di detail; komentar kosong jadi `null` dan boleh tanpa komentar; dua feedback konkuren hanya satu tersimpan; validasi rating/komentar; scope pemilik & auth; tolak laporan belum selesai/tak dikenal. |
 | Dashboard | `dashboard.test.js` | 3 | Database kosong → nol, semua status, tanpa kategori; agregasi ter-scope per role; tie-break kategori & wajib auth. |
 | Constraint database | `db/constraints.test.js` | 9 | Unique email/kategori/lokasi/feedback/assignment; `CHECK` rating 1–5; `RESTRICT` untuk kategori/lokasi/user yang direferensikan; `sizeBytes > 0`. |

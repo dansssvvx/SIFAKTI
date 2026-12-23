@@ -24,7 +24,7 @@ Dokumen ini memandu demonstrasi lokal SIFAKTI dari persiapan sampai skrip presen
    Buka `http://localhost:3000`.
 5. Siapkan file gambar contoh untuk diunggah saat demo: `e2e/fixtures/bukti.png` (atau JPEG/PNG/WebP lain ≤ 5 MB).
 6. Pastikan browser dalam keadaan logout (atau buka jendela incognito).
-7. Catatan: `npm run db:seed -w server` bersifat idempoten dan memulihkan akun/kategori/lokasi, tetapi **tidak menghapus laporan lama**. Statistik dashboard akan mengakumulasi laporan dari demo sebelumnya; bila ingin angka mulai dari nol, gunakan database demo yang masih bersih.
+7. Catatan: `npm run db:seed -w server` bersifat idempoten dan memulihkan akun/kategori/lokasi, termasuk **mengembalikan nama, role, status aktif, dan password akun demo** ke nilai awal, tetapi **tidak menghapus laporan lama**. Statistik dashboard akan mengakumulasi laporan dari demo sebelumnya; bila ingin angka mulai dari nol, gunakan database demo yang masih bersih.
 
 ## 2. Akun Demo
 

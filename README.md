@@ -145,12 +145,12 @@ Semua akun memakai password yang sama: `Password123!`
 | `mahasiswa1@sifakti.test` | Mahasiswa Satu | STUDENT |
 | `mahasiswa2@sifakti.test` | Mahasiswa Dua | STUDENT |
 
-Seed juga membuat 8 kategori (Listrik, Elektronik, Perabot, Kebersihan, Struktur Bangunan, Jaringan, Pendingin Ruangan, Keamanan) dan 6 lokasi di Gedung A/B/C. Seed bersifat idempoten (menggunakan `upsert`), tidak menghapus laporan yang sudah ada.
+Seed juga membuat 8 kategori (Listrik, Elektronik, Perabot, Kebersihan, Struktur Bangunan, Jaringan, Pendingin Ruangan, Keamanan) dan 6 lokasi di Gedung A/B/C. Seed bersifat idempoten (menggunakan `upsert`) dan tidak menghapus laporan atau akun lain. Menjalankan seed ulang **memulihkan nama, role, status aktif, dan password** kelima akun demo di atas ke nilai awal (termasuk mengaktifkan kembali akun demo yang dinonaktifkan dan mengganti password yang diubah).
 
 ## Pengujian
 
 ```bash
-npm test            # Vitest: 15 file, 83 tes (unit, integrasi HTTP, constraint DB)
+npm test            # Vitest: 15 file, 84 tes (unit, integrasi HTTP, constraint DB)
 npm run test:e2e    # build client, reset+seed DB e2e, jalankan 9 tes Playwright
 npm run build       # build produksi Vite ke client/dist
 ```

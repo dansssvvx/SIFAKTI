@@ -54,7 +54,7 @@ Semua error API (kecuali file yang sudah mulai dikirim) memakai bentuk:
 | `401` | `UNAUTHENTICATED` | Tidak ada cookie, token tidak valid/kedaluwarsa, user nonaktif, atau `tokenVersion` tidak cocok. |
 | `401` | `INVALID_CREDENTIALS` | Email/password salah atau akun nonaktif saat login. |
 | `403` | `FORBIDDEN` | Role tidak diizinkan (RBAC) atau `Origin` tidak diizinkan. |
-| `404` | `NOT_FOUND` | Endpoint API tidak dikenal, resource pengguna/kategori/lokasi/lampiran tidak ditemukan, atau file lampiran hilang di disk. |
+| `404` | `NOT_FOUND` | Endpoint API tidak dikenal, resource pengguna/kategori/lokasi/lampiran tidak ditemukan, file lampiran hilang di disk, atau lampiran berada di luar scope pemanggil (respons lampiran dibuat identik). |
 | `404` | `REPORT_NOT_FOUND` | Laporan tidak ada, berada di luar scope pemanggil, atau aksi petugas pada laporan yang bukan ditugaskan kepadanya. Pesan: `Laporan tidak ditemukan`. |
 | `409` | `EMAIL_TAKEN` | Email sudah terdaftar (`details.field = "email"`). |
 | `409` | `CATEGORY_NAME_TAKEN` | Nama kategori sudah ada, tidak peka huruf besar/kecil (`details.field = "name"`). |
@@ -202,7 +202,7 @@ Semua endpoint laporan membutuhkan autentikasi. Scope baca:
 | `OFFICER` | Hanya laporan yang memiliki `Assignment.officerId = user.id`. |
 | `ADMIN` | Semua laporan. |
 
-Laporan atau lampiran di luar scope mengembalikan `404 REPORT_NOT_FOUND` (untuk laporan) atau `404 NOT_FOUND` (untuk lampiran), bukan `403`, agar keberadaan data tidak bocor.
+Laporan di luar scope mengembalikan `404 REPORT_NOT_FOUND`. Lampiran di luar scope mengembalikan `404 NOT_FOUND` dengan respons yang sama persis seperti lampiran yang tidak ada, bukan `403`, agar keberadaan data tidak bocor.
 
 #### Bentuk objek `report` (detail)
 
@@ -307,7 +307,7 @@ Detail perilaku:
 | `GET /attachments/:id/file` | Auth, akses laporan induk (pemilik mahasiswa, petugas yang ditugaskan, atau admin) | Binary file dengan header aman |
 
 - Sukses: `200` dengan `Content-Type` sesuai `mimeType`, `Content-Disposition: inline; filename="..."` (nama asli disanitasi), `Cache-Control: private, no-store`, `X-Content-Type-Options: nosniff`.
-- Lampiran tidak ada atau file hilang di disk → `404 NOT_FOUND`; di luar scope → `404 REPORT_NOT_FOUND` (dari policy laporan).
+- Lampiran tidak ada, berada di luar scope pemanggil, atau file hilang di disk → `404 NOT_FOUND` dengan pesan identik `Lampiran tidak ditemukan`, sehingga endpoint tidak membedakan lampiran yang ada tetapi terlarang dari yang tidak ada.
 - Path file divalidasi tetap berada di dalam `UPLOAD_DIR`.
 
 ### 6.8 Dashboard
