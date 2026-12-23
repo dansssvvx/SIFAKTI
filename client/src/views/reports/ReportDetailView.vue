@@ -7,6 +7,9 @@ import { auth } from '../../stores/auth.js';
 import BaseAlert from '../../components/ui/BaseAlert.vue';
 import BaseButton from '../../components/ui/BaseButton.vue';
 import BaseIcon from '../../components/ui/BaseIcon.vue';
+import BaseModal from '../../components/ui/BaseModal.vue';
+import BaseSelect from '../../components/ui/BaseSelect.vue';
+import BaseTextarea from '../../components/ui/BaseTextarea.vue';
 import PageHeader from '../../components/ui/PageHeader.vue';
 import StatusBadge from '../../components/ui/StatusBadge.vue';
 import ReportTimeline from '../../components/reports/ReportTimeline.vue';
@@ -18,6 +21,20 @@ const report = ref(null);
 const loading = ref(true);
 const error = ref('');
 const notFound = ref(false);
+
+const successMessage = ref('');
+const actionModal = ref(null);
+const actionSubmitting = ref(false);
+const modalError = ref('');
+
+const verifyNote = ref('');
+const rejectReason = ref('');
+const rejectReasonError = ref('');
+const assignNote = ref('');
+const officerId = ref('');
+const officers = ref([]);
+const officersLoading = ref(false);
+const officersError = ref('');
 
 const user = computed(() => auth.state.user);
 const backTarget = computed(() => {
@@ -41,6 +58,12 @@ const locationText = computed(() => {
   const base = `${location.name} — ${location.building}`;
   return location.floor ? `${base}, Lantai ${location.floor}` : base;
 });
+const officerOptions = computed(() =>
+  officers.value.map((officer) => ({
+    value: String(officer.id),
+    label: officer.name,
+  })),
+);
 
 async function load() {
   loading.value = true;
@@ -59,6 +82,124 @@ async function load() {
   } finally {
     loading.value = false;
   }
+}
+
+function resetModalState() {
+  modalError.value = '';
+  rejectReasonError.value = '';
+  officersError.value = '';
+}
+
+function openVerify() {
+  successMessage.value = '';
+  verifyNote.value = '';
+  resetModalState();
+  actionModal.value = 'verify';
+}
+
+function openReject() {
+  successMessage.value = '';
+  rejectReason.value = '';
+  resetModalState();
+  actionModal.value = 'reject';
+}
+
+async function loadOfficers() {
+  officersLoading.value = true;
+  officersError.value = '';
+  officers.value = [];
+  try {
+    const data = await api('/users?role=OFFICER&isActive=true&limit=50');
+    officers.value = data?.data ?? [];
+  } catch (err) {
+    officers.value = [];
+    officersError.value = err.message || 'Gagal memuat daftar petugas.';
+  } finally {
+    officersLoading.value = false;
+  }
+}
+
+function openAssign() {
+  successMessage.value = '';
+  officerId.value = '';
+  assignNote.value = '';
+  resetModalState();
+  actionModal.value = 'assign';
+  loadOfficers();
+}
+
+function closeModal() {
+  if (actionSubmitting.value) return;
+  actionModal.value = null;
+  modalError.value = '';
+  rejectReasonError.value = '';
+}
+
+function handleModalOpen(open) {
+  if (!open) closeModal();
+}
+
+function handleRejectInput(value) {
+  rejectReason.value = value;
+  if (rejectReasonError.value && value.trim().length >= 10) {
+    rejectReasonError.value = '';
+  }
+}
+
+async function submitAction(path, body, successText, handleFieldError) {
+  if (actionSubmitting.value || !report.value) return;
+  actionSubmitting.value = true;
+  modalError.value = '';
+  try {
+    await api(`/reports/${report.value.id}/${path}`, { method: 'POST', body });
+    actionModal.value = null;
+    successMessage.value = successText;
+    await load();
+  } catch (err) {
+    modalError.value = err.message || 'Permintaan gagal diproses.';
+    handleFieldError?.(err);
+  } finally {
+    actionSubmitting.value = false;
+  }
+}
+
+function submitVerify() {
+  return submitAction(
+    'verify',
+    { note: verifyNote.value.trim() || undefined },
+    'Laporan berhasil diverifikasi.',
+  );
+}
+
+function submitReject() {
+  const reason = rejectReason.value.trim();
+  if (reason.length < 10) {
+    rejectReasonError.value = 'Alasan penolakan minimal 10 karakter.';
+    return undefined;
+  }
+  rejectReasonError.value = '';
+  return submitAction(
+    'reject',
+    { reason },
+    'Laporan berhasil ditolak.',
+    (err) => {
+      if (err.details?.field === 'reason') {
+        rejectReasonError.value = err.message;
+      }
+    },
+  );
+}
+
+function submitAssign() {
+  if (!officerId.value || officers.value.length === 0) return undefined;
+  return submitAction(
+    'assign',
+    {
+      officerId: Number(officerId.value),
+      note: assignNote.value.trim() || undefined,
+    },
+    'Petugas berhasil ditugaskan.',
+  );
 }
 
 watch(() => route.params.id, load, { immediate: true });
@@ -118,6 +259,16 @@ watch(() => route.params.id, load, { immediate: true });
       </template>
     </PageHeader>
 
+    <BaseAlert
+      v-if="successMessage"
+      tone="success"
+      title="Berhasil"
+      dismissible
+      @dismiss="successMessage = ''"
+    >
+      {{ successMessage }}
+    </BaseAlert>
+
     <div class="detail-grid">
       <div class="stack">
         <section class="card">
@@ -168,9 +319,43 @@ watch(() => route.params.id, load, { immediate: true });
           <StatusStepper :status="report.status" />
         </section>
 
-        <template v-if="user?.role === 'ADMIN'">
-          <!-- Aksi admin ditambahkan pada tugas monitoring admin. -->
-        </template>
+        <section v-if="user?.role === 'ADMIN'" class="card stack-sm action-card">
+          <h2 class="card-title">Aksi laporan</h2>
+
+          <template v-if="report.status === 'PENDING'">
+            <p class="muted text-small action-hint">
+              Verifikasi laporan agar dapat ditugaskan ke petugas, atau tolak dengan
+              alasan yang jelas.
+            </p>
+            <div class="actions">
+              <BaseButton variant="primary" @click="openVerify">
+                <BaseIcon name="check" :size="16" />
+                <span>Verifikasi</span>
+              </BaseButton>
+              <BaseButton variant="danger" @click="openReject">
+                <BaseIcon name="close" :size="16" />
+                <span>Tolak</span>
+              </BaseButton>
+            </div>
+          </template>
+
+          <template v-else-if="report.status === 'VERIFIED'">
+            <p class="muted text-small action-hint">
+              Pilih petugas aktif untuk menangani laporan ini.
+            </p>
+            <div class="actions">
+              <BaseButton variant="primary" @click="openAssign">
+                <BaseIcon name="users" :size="16" />
+                <span>Tugaskan petugas</span>
+              </BaseButton>
+            </div>
+          </template>
+
+          <p v-else class="muted text-small action-hint">
+            Tidak ada aksi yang tersedia untuk status laporan ini.
+          </p>
+        </section>
+
         <template v-if="user?.role === 'OFFICER'">
           <!-- Aksi petugas ditambahkan pada tugas penanganan petugas. -->
         </template>
@@ -179,5 +364,162 @@ watch(() => route.params.id, load, { immediate: true });
         </template>
       </div>
     </div>
+
+    <BaseModal
+      :open="actionModal === 'verify'"
+      title="Verifikasi laporan"
+      @update:open="handleModalOpen"
+    >
+      <BaseAlert v-if="modalError" tone="danger" title="Gagal memverifikasi">
+        {{ modalError }}
+      </BaseAlert>
+      <p class="muted text-small modal-note">
+        Laporan akan diteruskan ke tahap penugasan petugas.
+      </p>
+      <BaseTextarea
+        v-model="verifyNote"
+        label="Catatan"
+        placeholder="Tambahkan catatan verifikasi bila diperlukan."
+        :rows="3"
+        maxlength="1000"
+        hint="Opsional, maksimal 1000 karakter."
+        :disabled="actionSubmitting"
+      />
+      <template #footer>
+        <BaseButton
+          variant="secondary"
+          :disabled="actionSubmitting"
+          @click="closeModal"
+        >
+          Batal
+        </BaseButton>
+        <BaseButton
+          variant="primary"
+          :loading="actionSubmitting"
+          @click="submitVerify"
+        >
+          Verifikasi laporan
+        </BaseButton>
+      </template>
+    </BaseModal>
+
+    <BaseModal
+      :open="actionModal === 'reject'"
+      title="Tolak laporan"
+      @update:open="handleModalOpen"
+    >
+      <BaseAlert v-if="modalError" tone="danger" title="Gagal menolak laporan">
+        {{ modalError }}
+      </BaseAlert>
+      <p class="muted text-small modal-note">
+        Penolakan bersifat final. Jelaskan alasan penolakan kepada pelapor.
+      </p>
+      <BaseTextarea
+        :model-value="rejectReason"
+        label="Alasan penolakan"
+        placeholder="Contoh: Laporan duplikat dengan laporan lain."
+        :rows="3"
+        maxlength="1000"
+        hint="Minimal 10 karakter, maksimal 1000 karakter."
+        required
+        :disabled="actionSubmitting"
+        :error="rejectReasonError"
+        @update:model-value="handleRejectInput"
+      />
+      <template #footer>
+        <BaseButton
+          variant="secondary"
+          :disabled="actionSubmitting"
+          @click="closeModal"
+        >
+          Batal
+        </BaseButton>
+        <BaseButton
+          variant="danger"
+          :loading="actionSubmitting"
+          @click="submitReject"
+        >
+          Tolak laporan
+        </BaseButton>
+      </template>
+    </BaseModal>
+
+    <BaseModal
+      :open="actionModal === 'assign'"
+      title="Tugaskan petugas"
+      @update:open="handleModalOpen"
+    >
+      <BaseAlert v-if="modalError" tone="danger" title="Gagal menugaskan petugas">
+        {{ modalError }}
+      </BaseAlert>
+      <p class="muted text-small modal-note">
+        Laporan akan diteruskan kepada petugas yang dipilih untuk ditangani.
+      </p>
+
+      <p v-if="officersLoading" class="muted text-small" role="status">
+        Memuat daftar petugas...
+      </p>
+      <template v-else-if="officersError">
+        <BaseAlert tone="danger" title="Gagal memuat petugas">
+          {{ officersError }}
+        </BaseAlert>
+        <div>
+          <BaseButton
+            variant="secondary"
+            size="sm"
+            :disabled="actionSubmitting"
+            @click="loadOfficers"
+          >
+            Coba lagi
+          </BaseButton>
+        </div>
+      </template>
+      <BaseAlert
+        v-else-if="officers.length === 0"
+        tone="warning"
+        title="Belum ada petugas aktif"
+      >
+        Belum ada petugas aktif yang dapat ditugaskan. Tambahkan atau aktifkan
+        akun petugas terlebih dahulu.
+      </BaseAlert>
+
+      <BaseSelect
+        v-model="officerId"
+        label="Petugas"
+        placeholder="Pilih petugas"
+        :options="officerOptions"
+        :disabled="
+          actionSubmitting || officersLoading || officers.length === 0
+        "
+      />
+      <BaseTextarea
+        v-model="assignNote"
+        label="Catatan"
+        placeholder="Tambahkan instruksi atau catatan penugasan."
+        :rows="3"
+        maxlength="1000"
+        hint="Opsional, maksimal 1000 karakter."
+        :disabled="actionSubmitting"
+      />
+      <template #footer>
+        <BaseButton
+          variant="secondary"
+          :disabled="actionSubmitting"
+          @click="closeModal"
+        >
+          Batal
+        </BaseButton>
+        <BaseButton
+          variant="primary"
+          :loading="actionSubmitting"
+          :disabled="
+            officersLoading || officers.length === 0 || !officerId
+          "
+          @click="submitAssign"
+        >
+          Tugaskan
+        </BaseButton>
+      </template>
+    </BaseModal>
   </div>
 </template>

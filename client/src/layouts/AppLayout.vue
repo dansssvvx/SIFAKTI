@@ -20,7 +20,10 @@ const navItems = computed(() => {
     case 'OFFICER':
       return [{ to: '/petugas', label: 'Tugas', icon: 'list' }];
     case 'ADMIN':
-      return [{ to: '/admin', label: 'Dashboard', icon: 'dashboard' }];
+      return [
+        { to: '/admin', label: 'Dashboard', icon: 'dashboard' },
+        { to: '/admin/laporan', label: 'Laporan', icon: 'list' },
+      ];
     default:
       return [];
   }

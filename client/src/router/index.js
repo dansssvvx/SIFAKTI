@@ -11,6 +11,7 @@ import StudentReportEditView from '../views/student/StudentReportEditView.vue';
 import ReportDetailView from '../views/reports/ReportDetailView.vue';
 import OfficerTasksView from '../views/officer/OfficerTasksView.vue';
 import AdminDashboardView from '../views/admin/AdminDashboardView.vue';
+import AdminReportsView from '../views/admin/AdminReportsView.vue';
 
 const RootRedirectView = {
   name: 'RootRedirectView',
@@ -82,6 +83,12 @@ const routes = [
         path: '/admin',
         name: 'admin-dashboard',
         component: AdminDashboardView,
+        meta: { requiresAuth: true, roles: ['ADMIN'] },
+      },
+      {
+        path: '/admin/laporan',
+        name: 'admin-reports',
+        component: AdminReportsView,
         meta: { requiresAuth: true, roles: ['ADMIN'] },
       },
     ],
