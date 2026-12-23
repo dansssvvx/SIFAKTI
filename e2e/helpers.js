@@ -86,3 +86,61 @@ export async function createReportViaApi(
   const body = await reportResponse.json();
   return body.report;
 }
+
+export async function assignReportViaApi(
+  request,
+  { title = `Laporan uji ${uniqueEmail('laporan')}`, officerEmail = 'petugas1@sifakti.test' } = {},
+) {
+  const report = await createReportViaApi(request, { title });
+
+  const studentLogout = await request.post('/api/auth/logout');
+  if (!studentLogout.ok()) {
+    throw new Error(`Gagal keluar dari sesi mahasiswa (${studentLogout.status()})`);
+  }
+
+  const adminLogin = await request.post('/api/auth/login', {
+    data: { email: 'admin@sifakti.test', password: TEST_PASSWORD },
+  });
+  if (!adminLogin.ok()) {
+    throw new Error(
+      `Gagal masuk sebagai admin (${adminLogin.status()}): ${await adminLogin.text()}`,
+    );
+  }
+
+  const officersResponse = await request.get(
+    '/api/users?role=OFFICER&isActive=true&limit=50',
+  );
+  if (!officersResponse.ok()) {
+    throw new Error(`Gagal memuat daftar petugas (${officersResponse.status()})`);
+  }
+  const officers = (await officersResponse.json()).data ?? [];
+  const officer = officers.find((user) => user.email === officerEmail);
+  if (!officer) {
+    throw new Error(`Petugas tidak ditemukan: ${officerEmail}`);
+  }
+
+  const verifyResponse = await request.post(`/api/reports/${report.id}/verify`, {
+    data: { note: 'Laporan sesuai untuk ditugaskan.' },
+  });
+  if (!verifyResponse.ok()) {
+    throw new Error(
+      `Gagal memverifikasi laporan (${verifyResponse.status()}): ${await verifyResponse.text()}`,
+    );
+  }
+
+  const assignResponse = await request.post(`/api/reports/${report.id}/assign`, {
+    data: { officerId: officer.id, note: 'Mohon segera ditangani.' },
+  });
+  if (!assignResponse.ok()) {
+    throw new Error(
+      `Gagal menugaskan laporan (${assignResponse.status()}): ${await assignResponse.text()}`,
+    );
+  }
+  const assigned = (await assignResponse.json()).report;
+
+  const adminLogout = await request.post('/api/auth/logout');
+  if (!adminLogout.ok()) {
+    throw new Error(`Gagal keluar dari sesi admin (${adminLogout.status()})`);
+  }
+  return assigned;
+}

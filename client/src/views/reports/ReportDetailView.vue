@@ -12,6 +12,7 @@ import BaseSelect from '../../components/ui/BaseSelect.vue';
 import BaseTextarea from '../../components/ui/BaseTextarea.vue';
 import PageHeader from '../../components/ui/PageHeader.vue';
 import StatusBadge from '../../components/ui/StatusBadge.vue';
+import PhotoUploader from '../../components/reports/PhotoUploader.vue';
 import ReportTimeline from '../../components/reports/ReportTimeline.vue';
 import StatusStepper from '../../components/reports/StatusStepper.vue';
 
@@ -35,6 +36,10 @@ const officerId = ref('');
 const officers = ref([]);
 const officersLoading = ref(false);
 const officersError = ref('');
+const officerNote = ref('');
+const officerPhotos = ref([]);
+const officerNoteError = ref('');
+const officerPhotosError = ref('');
 
 const user = computed(() => auth.state.user);
 const backTarget = computed(() => {
@@ -64,6 +69,11 @@ const officerOptions = computed(() =>
     label: officer.name,
   })),
 );
+const isAssignedOfficer = computed(
+  () =>
+    user.value?.role === 'OFFICER' &&
+    report.value?.assignment?.officerId === user.value?.id,
+);
 
 async function load() {
   loading.value = true;
@@ -88,6 +98,8 @@ function resetModalState() {
   modalError.value = '';
   rejectReasonError.value = '';
   officersError.value = '';
+  officerNoteError.value = '';
+  officerPhotosError.value = '';
 }
 
 function openVerify() {
@@ -128,11 +140,86 @@ function openAssign() {
   loadOfficers();
 }
 
+function openOfficerAction(type) {
+  successMessage.value = '';
+  officerNote.value = '';
+  officerPhotos.value = [];
+  resetModalState();
+  actionModal.value = type;
+}
+
 function closeModal() {
   if (actionSubmitting.value) return;
   actionModal.value = null;
+  resetModalState();
+}
+
+function handleOfficerNoteInput(value) {
+  officerNote.value = value;
+  officerNoteError.value = '';
+}
+
+function handleOfficerPhotos(files) {
+  officerPhotos.value = files;
+  officerPhotosError.value = '';
+}
+
+async function submitOfficerAction(type) {
+  if (actionSubmitting.value || !report.value) return;
   modalError.value = '';
-  rejectReasonError.value = '';
+  officerNoteError.value = '';
+  officerPhotosError.value = '';
+
+  const note = officerNote.value.trim();
+  const photos = officerPhotos.value ?? [];
+  const errors = {};
+
+  if (note.length > 1000) {
+    errors.note = 'Catatan maksimal 1000 karakter.';
+  }
+  if (type === 'start') {
+    if (photos.length > 3) errors.photos = 'Foto progres maksimal 3 foto.';
+  } else {
+    if (note.length < 10) {
+      errors.note = 'Catatan penyelesaian minimal 10 karakter.';
+    }
+    if (photos.length < 1) {
+      errors.photos = 'Foto hasil penanganan minimal 1 foto.';
+    } else if (photos.length > 3) {
+      errors.photos = 'Foto hasil penanganan maksimal 3 foto.';
+    }
+  }
+
+  officerNoteError.value = errors.note ?? '';
+  officerPhotosError.value = errors.photos ?? '';
+  if (Object.keys(errors).length > 0) return;
+
+  const payload = new FormData();
+  if (note) payload.append('note', note);
+  for (const photo of photos) payload.append('photos', photo);
+
+  actionSubmitting.value = true;
+  try {
+    await api(`/reports/${report.value.id}/${type}`, {
+      method: 'POST',
+      form: payload,
+    });
+    actionModal.value = null;
+    officerNote.value = '';
+    officerPhotos.value = [];
+    successMessage.value =
+      type === 'start'
+        ? 'Penanganan laporan berhasil dimulai.'
+        : 'Laporan berhasil ditandai selesai.';
+    await load();
+  } catch (err) {
+    modalError.value = err.message || 'Permintaan gagal diproses.';
+    const field = err.details?.field;
+    if (field === 'note') officerNoteError.value = err.message;
+    if (field === 'photos') officerPhotosError.value = err.message;
+  } finally {
+    actionSubmitting.value = false;
+  }
 }
 
 function handleModalOpen(open) {
@@ -356,9 +443,40 @@ watch(() => route.params.id, load, { immediate: true });
           </p>
         </section>
 
-        <template v-if="user?.role === 'OFFICER'">
-          <!-- Aksi petugas ditambahkan pada tugas penanganan petugas. -->
-        </template>
+        <section v-if="isAssignedOfficer" class="card stack-sm action-card">
+          <h2 class="card-title">Aksi penanganan</h2>
+
+          <template v-if="report.status === 'ASSIGNED'">
+            <p class="muted text-small action-hint">
+              Mulai penanganan setelah memeriksa laporan. Anda dapat menambahkan catatan
+              dan foto progres.
+            </p>
+            <div class="actions">
+              <BaseButton variant="primary" @click="openOfficerAction('start')">
+                <BaseIcon name="play" :size="16" />
+                <span>Mulai penanganan</span>
+              </BaseButton>
+            </div>
+          </template>
+
+          <template v-else-if="report.status === 'IN_PROGRESS'">
+            <p class="muted text-small action-hint">
+              Tandai laporan selesai setelah kerusakan diperbaiki. Sertakan catatan dan
+              minimal satu foto hasil penanganan.
+            </p>
+            <div class="actions">
+              <BaseButton variant="primary" @click="openOfficerAction('complete')">
+                <BaseIcon name="check" :size="16" />
+                <span>Selesaikan penanganan</span>
+              </BaseButton>
+            </div>
+          </template>
+
+          <p v-else class="muted text-small action-hint">
+            Tidak ada aksi yang tersedia untuk status laporan ini.
+          </p>
+        </section>
+
         <template v-if="user?.role === 'STUDENT'">
           <!-- Form umpan balik ditambahkan pada tugas umpan balik mahasiswa. -->
         </template>
@@ -518,6 +636,105 @@ watch(() => route.params.id, load, { immediate: true });
           @click="submitAssign"
         >
           Tugaskan
+        </BaseButton>
+      </template>
+    </BaseModal>
+
+    <BaseModal
+      :open="actionModal === 'start'"
+      title="Mulai penanganan"
+      @update:open="handleModalOpen"
+    >
+      <BaseAlert v-if="modalError" tone="danger" title="Gagal memulai penanganan">
+        {{ modalError }}
+      </BaseAlert>
+      <p class="muted text-small modal-note">
+        Status laporan akan berubah menjadi Sedang ditangani.
+      </p>
+      <BaseTextarea
+        :model-value="officerNote"
+        label="Catatan"
+        placeholder="Tambahkan catatan awal penanganan bila diperlukan."
+        :rows="3"
+        maxlength="1000"
+        hint="Opsional, maksimal 1000 karakter."
+        :disabled="actionSubmitting"
+        :error="officerNoteError"
+        @update:model-value="handleOfficerNoteInput"
+      />
+      <PhotoUploader
+        :model-value="officerPhotos"
+        :min="0"
+        :max="3"
+        label="Foto progres (opsional)"
+        hint="Opsional, maksimal 3 foto. Format JPEG, PNG, atau WebP, maksimal 5 MB per foto."
+        @update:model-value="handleOfficerPhotos"
+      />
+      <p v-if="officerPhotosError" class="field-error">{{ officerPhotosError }}</p>
+      <template #footer>
+        <BaseButton
+          variant="secondary"
+          :disabled="actionSubmitting"
+          @click="closeModal"
+        >
+          Batal
+        </BaseButton>
+        <BaseButton
+          variant="primary"
+          :loading="actionSubmitting"
+          @click="submitOfficerAction('start')"
+        >
+          Mulai sekarang
+        </BaseButton>
+      </template>
+    </BaseModal>
+
+    <BaseModal
+      :open="actionModal === 'complete'"
+      title="Selesaikan penanganan"
+      @update:open="handleModalOpen"
+    >
+      <BaseAlert v-if="modalError" tone="danger" title="Gagal menyelesaikan penanganan">
+        {{ modalError }}
+      </BaseAlert>
+      <p class="muted text-small modal-note">
+        Status laporan akan berubah menjadi Selesai dan tidak dapat diubah kembali.
+      </p>
+      <BaseTextarea
+        :model-value="officerNote"
+        label="Catatan penyelesaian"
+        placeholder="Jelaskan pekerjaan penanganan yang telah dilakukan."
+        :rows="3"
+        maxlength="1000"
+        hint="Minimal 10 karakter, maksimal 1000 karakter."
+        required
+        :disabled="actionSubmitting"
+        :error="officerNoteError"
+        @update:model-value="handleOfficerNoteInput"
+      />
+      <PhotoUploader
+        :model-value="officerPhotos"
+        :min="1"
+        :max="3"
+        label="Foto hasil penanganan"
+        hint="Minimal 1 foto, maksimal 3 foto. Format JPEG, PNG, atau WebP, maksimal 5 MB per foto."
+        @update:model-value="handleOfficerPhotos"
+      />
+      <p v-if="officerPhotosError" class="field-error">{{ officerPhotosError }}</p>
+      <template #footer>
+        <BaseButton
+          variant="secondary"
+          :disabled="actionSubmitting"
+          @click="closeModal"
+        >
+          Batal
+        </BaseButton>
+        <BaseButton
+          variant="primary"
+          :loading="actionSubmitting"
+          @click="submitOfficerAction('complete')"
+        >
+          Tandai selesai
         </BaseButton>
       </template>
     </BaseModal>

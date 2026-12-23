@@ -1734,6 +1734,61 @@ select.field-control {
   }
 }
 
+/* Officer task list */
+.officer-stat-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.task-filter-bar {
+  padding: 10px 12px;
+}
+
+.task-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.task-tab {
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 7px 14px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.task-tab:hover:not(:disabled) {
+  background: #f1f5f9;
+  color: var(--ink);
+}
+
+.task-tab.is-active {
+  border-color: #99f6e4;
+  background: #ccfbf1;
+  color: var(--primary-dark);
+}
+
+.task-tab:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.officer-tasks-table table {
+  min-width: 820px;
+}
+
+@media (max-width: 640px) {
+  .officer-stat-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
