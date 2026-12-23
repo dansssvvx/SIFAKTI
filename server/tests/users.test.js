@@ -4,6 +4,7 @@ import { resetDatabase } from './helpers/db.js';
 import { makeUser, TEST_PASSWORD } from './helpers/factories.js';
 import { loginAs } from './helpers/auth.js';
 import { apiClient, startTestServer } from './helpers/api.js';
+import { updateUser } from '../src/modules/users/user.service.js';
 
 describe('user management', () => {
   let server;
@@ -199,6 +200,22 @@ describe('user management', () => {
 
     expect(response.status).toBe(409);
     expect(response.body.error.code).toBe('SELF_DEACTIVATION');
+  });
+
+  it('keeps one active admin when two admins deactivate each other concurrently', async () => {
+    const secondAdmin = await makeUser({ role: 'ADMIN', name: 'Admin Kedua' });
+
+    const results = await Promise.allSettled([
+      updateUser({ actorId: admin.id, userId: secondAdmin.id, body: { isActive: false } }),
+      updateUser({ actorId: secondAdmin.id, userId: admin.id, body: { isActive: false } }),
+    ]);
+
+    const fulfilled = results.filter((result) => result.status === 'fulfilled');
+    const rejected = results.filter((result) => result.status === 'rejected');
+    expect(fulfilled).toHaveLength(1);
+    expect(rejected).toHaveLength(1);
+    expect(rejected[0].reason).toMatchObject({ status: 409, code: 'LAST_ADMIN' });
+    expect(await prisma.user.count({ where: { role: 'ADMIN', isActive: true } })).toBe(1);
   });
 
   it('updates only name and isActive, ignoring forbidden fields when an allowed field is present', async () => {

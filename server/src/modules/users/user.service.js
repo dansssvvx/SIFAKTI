@@ -60,31 +60,41 @@ export async function createUser(body) {
 
 export async function updateUser({ actorId, userId, body }) {
   const data = validateUpdateUser(body);
-  const target = await prisma.user.findUnique({ where: { id: userId } });
-  if (!target) {
-    throw new AppError(404, 'NOT_FOUND', 'Pengguna tidak ditemukan');
-  }
-  if (data.isActive === false && target.id === actorId) {
-    throw new AppError(409, 'SELF_DEACTIVATION', 'Anda tidak dapat menonaktifkan akun sendiri');
-  }
-  if (data.isActive === false && target.role === 'ADMIN' && target.isActive) {
-    const otherActiveAdmins = await prisma.user.count({
-      where: { role: 'ADMIN', isActive: true, id: { not: target.id } },
-    });
-    if (otherActiveAdmins === 0) {
-      throw new AppError(409, 'LAST_ADMIN', 'Minimal harus ada satu admin aktif');
+  const user = await prisma.$transaction(async (tx) => {
+    let activeAdmins = [];
+    if (data.isActive === false) {
+      activeAdmins = await tx.$queryRaw`
+        SELECT id FROM \`User\` FORCE INDEX (PRIMARY)
+        WHERE role = 'ADMIN' AND isActive = true
+        ORDER BY id
+        FOR UPDATE
+      `;
     }
-  }
 
-  const updateData = { ...data };
-  if (target.isActive && data.isActive === false) {
-    updateData.tokenVersion = { increment: 1 };
-  }
+    const target = await tx.user.findUnique({ where: { id: userId } });
+    if (!target) {
+      throw new AppError(404, 'NOT_FOUND', 'Pengguna tidak ditemukan');
+    }
+    if (data.isActive === false && target.id === actorId) {
+      throw new AppError(409, 'SELF_DEACTIVATION', 'Anda tidak dapat menonaktifkan akun sendiri');
+    }
+    if (data.isActive === false && target.role === 'ADMIN' && target.isActive) {
+      const otherActiveAdmins = activeAdmins.filter((admin) => Number(admin.id) !== target.id);
+      if (otherActiveAdmins.length === 0) {
+        throw new AppError(409, 'LAST_ADMIN', 'Minimal harus ada satu admin aktif');
+      }
+    }
 
-  const user = await prisma.user.update({
-    where: { id: target.id },
-    data: updateData,
-    select: PUBLIC_USER_SELECT,
+    const updateData = { ...data };
+    if (target.isActive && data.isActive === false) {
+      updateData.tokenVersion = { increment: 1 };
+    }
+
+    return tx.user.update({
+      where: { id: target.id },
+      data: updateData,
+      select: PUBLIC_USER_SELECT,
+    });
   });
   return { user };
 }
