@@ -8,6 +8,7 @@ import { checkOrigin } from './middlewares/origin.js';
 import { attachmentsRouter } from './modules/attachments/attachment.routes.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { categoriesRouter } from './modules/categories/category.routes.js';
+import { dashboardRouter } from './modules/dashboard/dashboard.routes.js';
 import { locationsRouter } from './modules/locations/location.routes.js';
 import { reportsRouter } from './modules/reports/report.routes.js';
 import { usersRouter } from './modules/users/user.routes.js';
@@ -25,6 +26,7 @@ export function createApp({ uploadDir } = {}) {
     res.json({ status: 'ok' });
   });
 
+  app.use('/api/dashboard', dashboardRouter);
   app.use('/api/auth', authRouter);
   app.use('/api/users', usersRouter);
   app.use('/api/categories', categoriesRouter);

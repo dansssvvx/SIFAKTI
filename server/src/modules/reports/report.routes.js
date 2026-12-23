@@ -4,6 +4,7 @@ import { uploadPhotos } from '../../middlewares/upload.js';
 import {
   assignReportController,
   completeReportController,
+  createFeedbackController,
   createReportController,
   getReportDetailController,
   listReportsController,
@@ -34,4 +35,9 @@ reportsRouter.post(
   authorize('OFFICER'),
   uploadPhotos,
   completeReportController,
+);
+reportsRouter.post(
+  '/:id/feedback',
+  authorize('STUDENT'),
+  createFeedbackController,
 );

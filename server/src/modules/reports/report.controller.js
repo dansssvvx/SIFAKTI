@@ -2,6 +2,7 @@ import { parseId } from '../../lib/validation.js';
 import {
   assignReport,
   completeReport,
+  createFeedback,
   createReport,
   getReportDetail,
   listReports,
@@ -90,4 +91,14 @@ export async function completeReportController(req, res) {
     uploadDir: req.app.locals.uploadDir,
   });
   res.json({ report: serializeReport(report) });
+}
+
+export async function createFeedbackController(req, res) {
+  const reportId = parseId(req.params.id);
+  const { feedback } = await createFeedback({
+    user: req.user,
+    reportId,
+    data: req.body,
+  });
+  res.status(201).json({ feedback });
 }

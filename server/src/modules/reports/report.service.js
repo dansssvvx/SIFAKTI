@@ -5,6 +5,7 @@ import { assertCanViewReport, getReportScopeWhere } from './report.policy.js';
 import {
   validateAssignBody,
   validateCompleteBody,
+  validateFeedbackBody,
   validateRejectBody,
   validateReportCreate,
   validateReportListQuery,
@@ -357,6 +358,44 @@ export async function completeReport({ user, reportId, data, files, uploadDir })
     uploadDir,
     images: { min: 1, max: 3 },
   });
+}
+
+export async function createFeedback({ user, reportId, data }) {
+  const fields = validateFeedbackBody(data);
+  const report = await prisma.report.findUnique({
+    where: { id: reportId },
+    select: { id: true, reporterId: true, status: true, feedback: { select: { id: true } } },
+  });
+  if (!report || report.reporterId !== user.id) {
+    throw new AppError(404, 'REPORT_NOT_FOUND', 'Laporan tidak ditemukan');
+  }
+  if (report.status !== 'COMPLETED') {
+    throw new AppError(
+      409,
+      'REPORT_NOT_COMPLETED',
+      'Umpan balik hanya dapat diberikan pada laporan yang sudah selesai',
+    );
+  }
+  if (report.feedback) {
+    throw new AppError(409, 'FEEDBACK_EXISTS', 'Umpan balik untuk laporan ini sudah ada');
+  }
+
+  try {
+    const feedback = await prisma.feedback.create({
+      data: {
+        reportId: report.id,
+        rating: fields.rating,
+        comment: fields.comment,
+      },
+      select: { id: true, rating: true, comment: true, createdAt: true },
+    });
+    return { feedback };
+  } catch (error) {
+    if (error?.code === 'P2002') {
+      throw new AppError(409, 'FEEDBACK_EXISTS', 'Umpan balik untuk laporan ini sudah ada');
+    }
+    throw error;
+  }
 }
 
 export async function createReport({ user, data, files, uploadDir }) {

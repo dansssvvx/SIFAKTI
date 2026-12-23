@@ -119,6 +119,20 @@ export function validateAssignBody(body = {}) {
   };
 }
 
+export function validateFeedbackBody(body = {}) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    throw validationError('Data umpan balik tidak valid', 'body');
+  }
+  const { rating } = body;
+  if (typeof rating !== 'number' || !Number.isInteger(rating) || rating < 1 || rating > 5) {
+    throw validationError('Rating harus berupa bilangan bulat 1 sampai 5', 'rating');
+  }
+  return {
+    rating,
+    comment: optionalString(body.comment, 'comment', { max: 1000 }),
+  };
+}
+
 export function validateNote(body = {}, { required = false } = {}) {
   if (required) {
     return requireString(body.note, 'note', { min: 10, max: 1000 });
