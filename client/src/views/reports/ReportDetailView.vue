@@ -13,6 +13,7 @@ import BaseTextarea from '../../components/ui/BaseTextarea.vue';
 import PageHeader from '../../components/ui/PageHeader.vue';
 import StatusBadge from '../../components/ui/StatusBadge.vue';
 import PhotoUploader from '../../components/reports/PhotoUploader.vue';
+import FeedbackForm from '../../components/reports/FeedbackForm.vue';
 import ReportTimeline from '../../components/reports/ReportTimeline.vue';
 import StatusStepper from '../../components/reports/StatusStepper.vue';
 
@@ -289,6 +290,13 @@ function submitAssign() {
   );
 }
 
+function handleFeedbackSubmitted(feedback) {
+  if (report.value) {
+    report.value = { ...report.value, feedback };
+  }
+  successMessage.value = 'Terima kasih, penilaian Anda berhasil dikirim.';
+}
+
 watch(() => route.params.id, load, { immediate: true });
 </script>
 
@@ -477,9 +485,45 @@ watch(() => route.params.id, load, { immediate: true });
           </p>
         </section>
 
-        <template v-if="user?.role === 'STUDENT'">
-          <!-- Form umpan balik ditambahkan pada tugas umpan balik mahasiswa. -->
-        </template>
+        <section
+          v-if="user?.role === 'STUDENT' && report.status === 'COMPLETED'"
+          class="card stack-sm feedback-card"
+        >
+          <template v-if="report.feedback">
+            <h2 class="card-title">Penilaian Anda</h2>
+            <div class="feedback-summary">
+              <p class="feedback-rating">
+                <span class="feedback-stars" aria-hidden="true">
+                  <BaseIcon
+                    v-for="star in 5"
+                    :key="star"
+                    name="star"
+                    :size="18"
+                    :class="{ 'star-muted': star > report.feedback.rating }"
+                  />
+                </span>
+                <span class="feedback-score">
+                  {{ report.feedback.rating }} dari 5
+                </span>
+              </p>
+              <p v-if="report.feedback.comment" class="feedback-comment">
+                {{ report.feedback.comment }}
+              </p>
+              <p class="muted text-small feedback-date">
+                Dikirim {{ formatDateTime(report.feedback.createdAt) }}
+              </p>
+            </div>
+          </template>
+
+          <template v-else>
+            <h2 class="card-title">Beri penilaian</h2>
+            <p class="muted text-small action-hint">
+              Bagaimana kualitas penanganan laporan ini? Penilaian tidak dapat diubah
+              setelah dikirim.
+            </p>
+            <FeedbackForm :report-id="report.id" @submitted="handleFeedbackSubmitted" />
+          </template>
+        </section>
       </div>
     </div>
 
