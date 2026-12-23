@@ -1,4 +1,4 @@
-import { PrismaClient } from '../../generated/prisma/client.js';
+import { PrismaClient } from '../../generated/prisma/client.ts';
 import { PrismaMariaDb } from '@prisma/adapter-mariadb';
 import { env } from '../config/env.js';
 

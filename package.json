@@ -3,11 +3,18 @@
   "private": true,
   "type": "module",
   "workspaces": [
-    "server"
+    "server",
+    "client"
   ],
   "scripts": {
     "dev:server": "npm run dev -w server",
+    "dev:client": "npm run dev -w client",
+    "build": "npm run build -w client",
     "test": "npm test -w server",
+    "test:e2e": "npm run build -w client && node scripts/e2e-setup.js && playwright test",
     "start": "npm run start -w server"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1"
   }
 }

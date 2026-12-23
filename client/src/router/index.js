@@ -1,0 +1,109 @@
+import { createRouter, createWebHistory } from 'vue-router';
+import { auth, homeFor } from '../stores/auth.js';
+import AuthLayout from '../layouts/AuthLayout.vue';
+import AppLayout from '../layouts/AppLayout.vue';
+import LoginView from '../views/auth/LoginView.vue';
+import RegisterView from '../views/auth/RegisterView.vue';
+import NotFoundView from '../views/NotFoundView.vue';
+import StudentHomeView from '../views/student/StudentHomeView.vue';
+import OfficerTasksView from '../views/officer/OfficerTasksView.vue';
+import AdminDashboardView from '../views/admin/AdminDashboardView.vue';
+
+const RootRedirectView = {
+  name: 'RootRedirectView',
+  render: () => null,
+};
+
+const routes = [
+  {
+    path: '/',
+    name: 'root',
+    component: RootRedirectView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: '/auth',
+    component: AuthLayout,
+    meta: { guestOnly: true },
+    children: [
+      {
+        path: '/login',
+        name: 'login',
+        component: LoginView,
+        meta: { guestOnly: true },
+      },
+      {
+        path: '/register',
+        name: 'register',
+        component: RegisterView,
+        meta: { guestOnly: true },
+      },
+    ],
+  },
+  {
+    path: '/app',
+    component: AppLayout,
+    meta: { requiresAuth: true },
+    children: [
+      {
+        path: '/mahasiswa',
+        name: 'student-home',
+        component: StudentHomeView,
+        meta: { requiresAuth: true, roles: ['STUDENT'] },
+      },
+      {
+        path: '/petugas',
+        name: 'officer-tasks',
+        component: OfficerTasksView,
+        meta: { requiresAuth: true, roles: ['OFFICER'] },
+      },
+      {
+        path: '/admin',
+        name: 'admin-dashboard',
+        component: AdminDashboardView,
+        meta: { requiresAuth: true, roles: ['ADMIN'] },
+      },
+    ],
+  },
+  {
+    path: '/:pathMatch(.*)*',
+    name: 'not-found',
+    component: NotFoundView,
+  },
+];
+
+const router = createRouter({
+  history: createWebHistory(),
+  routes,
+  scrollBehavior() {
+    return { top: 0 };
+  },
+});
+
+router.beforeEach(async (to) => {
+  await auth.ensureLoaded();
+  const user = auth.state.user;
+
+  if (to.name === 'root') {
+    return user ? homeFor(user.role) : { name: 'login' };
+  }
+
+  if (to.meta.guestOnly && user) {
+    return homeFor(user.role);
+  }
+
+  if (to.meta.requiresAuth && !user) {
+    return {
+      name: 'login',
+      query: to.fullPath && to.fullPath !== '/' ? { redirect: to.fullPath } : {},
+    };
+  }
+
+  if (to.meta.roles && user && !to.meta.roles.includes(user.role)) {
+    return homeFor(user.role);
+  }
+
+  return true;
+});
+
+export default router;

@@ -1,4 +1,6 @@
+import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import cookieParser from 'cookie-parser';
 import { env } from './config/env.js';
@@ -37,6 +39,17 @@ export function createApp({ uploadDir } = {}) {
   app.use('/api', (req, res, next) => {
     next(new AppError(404, 'NOT_FOUND', 'Endpoint tidak ditemukan'));
   });
+
+  const clientDist = fileURLToPath(new URL('../../client/dist', import.meta.url));
+  const indexFile = path.join(clientDist, 'index.html');
+  if (fs.existsSync(indexFile)) {
+    app.use(express.static(clientDist, { index: false }));
+    app.use((req, res, next) => {
+      if (req.method !== 'GET') return next();
+      if (!req.headers.accept?.includes('text/html')) return next();
+      return res.sendFile('index.html', { root: clientDist });
+    });
+  }
 
   app.use(errorMiddleware);
 
