@@ -106,6 +106,30 @@ Di luar cakupan MVP: reassignment, reopen, penggantian foto bukti, export PDF/CS
 
 ## Menjalankan Aplikasi
 
+### Cara Cepat Demo (Windows/PowerShell)
+
+Setelah persiapan database, dependensi, `.env`, dan build selesai, cara tercepat saat demo adalah menyalakan MySQL lalu menjalankan server dari root repositori. Matikan MySQL XAMPP terlebih dahulu jika sedang berjalan karena aplikasi memakai MySQL di `127.0.0.1:3306`.
+
+```powershell
+$base = 'C:\Users\ASUS\mysql84\SourceDir\PFiles64\MySQL\MySQL Server 8.4'
+$data = 'C:\Users\ASUS\mysql84-data'
+$argLine = "--basedir=`"$base`" --datadir=`"$data`" --port=3306 --bind-address=127.0.0.1 --log-error=`"$data\mysql-error.log`""
+
+if (-not (Get-NetTCPConnection -LocalPort 3306 -State Listen -ErrorAction SilentlyContinue)) {
+  Start-Process -FilePath "$base\bin\mysqld.exe" -ArgumentList $argLine -WindowStyle Hidden
+  Start-Sleep -Seconds 3
+}
+
+npm run start -w server
+```
+
+Buka `http://localhost:3000`, lalu login dengan akun di bagian [Akun Demo](#akun-demo-hasil-seed). Tekan `Ctrl+C` untuk menghentikan server.
+
+- Blok `if` di atas melewati langkah start MySQL jika port `3306` sudah listen.
+- Jika MySQL terpasang di lokasi lain, sesuaikan `$base` dan `$data` dengan instalasi lokal.
+- Jika frontend diubah, jalankan `npm run build -w client` sebelum `npm run start -w server`.
+- Jika akun demo perlu dipulihkan, jalankan `npm run db:seed -w server` (seed tidak menghapus laporan yang sudah ada).
+
 ### Mode Pengembangan (dua terminal)
 
 Terminal 1 — API Express di `http://localhost:3000`:
