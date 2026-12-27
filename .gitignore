@@ -1,4 +1,7 @@
+# Dependencies
 node_modules/
+
+# Environment files (keep examples)
 .env
 .env.*
 !.env.example
@@ -9,11 +12,28 @@ server/.env.*
 !server/.env.example
 !server/.env.test.example
 !server/.env.e2e.example
+
+# Generated and build output
 server/generated/
 server/storage/
 client/dist/
+dist/
+build/
+coverage/
+
+# Test artifacts
 playwright-report/
 test-results/
+
+# Local workflow state
 .superpowers/
 .worktrees/
+*.local
 *.log
+npm-debug.log*
+
+# Editor and OS files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
